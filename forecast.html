@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>예측 범위 분석 대시보드</title>
 <meta name="claude:search" content="분기별 매출·영업이익 예측의 최소·적정·최대 범위와 실적, 경영계획, 월별 실적을 엑셀 양식으로 올리면 WAPE, 편향, 범위 적중률, 구간 점수, 재예측 효과, 계획 달성 확률, 월별 실적 달성률, 추적 신호, 권장 범위를 계산하고 보고용 문장과 PPT·인쇄용 보고서를 만들어 주는 분석 대시보드. 예측 정확도 리포트, 포캐스트 성과 점검 도구와 비슷함.">
-<script>try{const t=localStorage.getItem('frd_theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{const t=localStorage.getItem('frd_theme')||'light';if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{color-scheme:light dark;
@@ -1414,7 +1414,7 @@ window.addEventListener('hashchange',route);
 const thBtns=[...document.querySelectorAll('[data-th]')];
 function setTheme(t){const r=document.documentElement;if(t==='system')delete r.dataset.theme;else r.dataset.theme=t;thBtns.forEach(b=>b.setAttribute('aria-pressed',b.dataset.th===t));try{localStorage.setItem('frd_theme',t)}catch(e){}}
 thBtns.forEach(b=>b.onclick=()=>setTheme(b.dataset.th));
-let th0='system';try{th0=localStorage.getItem('frd_theme')||'system'}catch(e){}setTheme(th0);
+let th0='light';try{th0=localStorage.getItem('frd_theme')||'light'}catch(e){}setTheme(th0);
 
 const ss=ls.get('frd_set')||{},sth=ls.get('frd_th');{const rm=ls.get('frd_rm');if(rm&&rm.sum&&rm.div)st.rmode={sum:rm.sum==='pct'?'pct':'amt',div:rm.div==='amt'?'amt':'pct'}}Object.assign(st,{du:['원','천원','백만원','억원'].includes(ls.get('frd_du'))?ls.get('frd_du'):'원',level:ss.level||80,scope:ss.scope||'hq',sty:ss.sty||'gae',len:ss.len||2});if(sth){st.th={...DEF_TH,...sth};if(st.th.fva<1000)st.th.fva=Math.round(st.th.fva*1e8)}
 $('lv').value=st.level;$('scope').value=st.scope;$('dyear').value=new Date().getFullYear();lvTxt();renderSets();route();render();
