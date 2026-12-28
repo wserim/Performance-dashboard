@@ -7,6 +7,24 @@
 <meta name="claude:search" content="분기별 매출·영업이익 예측의 최소·적정·최대 범위와 실적, 경영계획, 월별 실적을 엑셀 양식으로 올리면 WAPE, 편향, 범위 적중률, 구간 점수, 재예측 효과, 계획 달성 확률, 월별 실적 달성률, 추적 신호, 권장 범위를 계산하고 보고용 문장과 PPT·인쇄용 보고서를 만들어 주는 분석 대시보드. 예측 정확도 리포트, 포캐스트 성과 점검 도구와 비슷함.">
 <script>try{const t=localStorage.getItem('frd_theme')||'light';if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<meta name="robots" content="noindex">
+<script>
+/* 데이터 보관: 이 브라우저(IndexedDB)에 저장하고, 내 PC 서버에 연결되어 있으면 PC에도 함께 저장 */
+const DASH=(()=>{
+const LOCAL=/^(localhost|127\.0\.0\.1)$/.test(location.hostname),PAGE=location.origin==='https://wserim.github.io',BASE=LOCAL?'':'http://localhost:8600/';
+let opt={};if(PAGE)try{new Request(BASE,{targetAddressSpace:'loopback'});opt={targetAddressSpace:'loopback'}}catch(e){}
+const flag=v=>{try{if(v===undefined)return localStorage.getItem('dash_local')==='1';localStorage.setItem('dash_local',v?'1':'0')}catch(e){return false}};
+const on=()=>LOCAL||(PAGE&&flag());
+const call=async(p,b)=>{const r=await fetch(BASE+'api/'+p,{...opt,cache:'no-store',...(b?{method:'POST',headers:{'Content-Type':'application/json','X-Dashboard':'1'},body:JSON.stringify(b)}:{})});const j=await r.json();if(!r.ok||j.error)throw Error(j.error||'서버 오류');return j};
+let dbp;const db=()=>dbp=dbp||new Promise((ok,no)=>{const q=indexedDB.open('performance_dashboard',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const io=async(m,f)=>{const d=await db();return new Promise((ok,no)=>{const t=d.transaction('kv',m),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)})};
+const get=k=>io('readonly',s=>s.get(k)).catch(()=>null),keep=(k,x)=>io('readwrite',s=>s.put(x,k));
+async function put(k,v){const x={at:Date.now(),v};let ok=true;try{await keep(k,x)}catch(e){ok=false}if(on())try{await call('store',{k,...x});ok=true}catch(e){}return ok}
+/* 브라우저와 PC 중 더 최근 것을 사용하고 나머지에 맞춤 */
+async function sync(k){const a=await get(k);if(!on())return a;try{const b=await call('store?k='+k);if((b.at||0)>(a?.at||0)){await keep(k,b).catch(()=>{});return b}if(a&&a.at>(b.at||0))await call('store',{k,...a})}catch(e){}return a}
+return{LOCAL,PAGE,on,flag,call,get,keep,put,sync,onLink:f=>addEventListener('storage',e=>{if(e.key==='dash_local'&&e.newValue==='1')f()})}
+})();
+</script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f4f5f7,#0e1014);--card:light-dark(#ffffff,#171a20);--ink:light-dark(#191c21,#e9ecf1);--mute:light-dark(#6b7280,#9aa3af);--faint:light-dark(#9ca3af,#6b7280);
@@ -112,7 +130,7 @@ body.empty .dash,body.empty main .sec{display:none}body.empty main #guide{displa
   <div class="card step"><span class="no">3</span><h3>파일 올리기</h3><div class="drop" id="drop"><label for="file" class="note">파일을 끌어 놓거나 선택. 사업부·기획팀 파일 동시 업로드 가능</label><input type="file" id="file" accept=".xlsx,.xls,.csv" multiple><div class="row note"><label for="unit">금액 단위<select id="unit"><option value="1">원</option><option value="1000">천원</option><option value="1000000">백만원</option><option value="100000000">억원</option></select></label><label for="dyear">연도 열이 없으면<input type="number" id="dyear" min="2000" max="2100"></label></div></div><p class="note" id="smsg" style="margin:0"></p></div>
  </div>
  <div class="card demo"><span><b style="font-weight:600">먼저 둘러보기</b> <span class="note">가상 회사(4개 본부·자회사 2곳, 19개 상품)의 2024~2026년 데이터로 분석</span></span><button id="demo">예시 데이터로 분석</button></div>
- <p class="note" style="margin:12px 2px 0">업로드 파일은 브라우저 안에서만 처리되며 외부로 전송되지 않음</p>
+ <p class="note" style="margin:12px 2px 0">업로드한 데이터는 이 브라우저에 저장되어 다시 열어도 유지됨 (내 PC 서버 연결 시 PC에도 보관). 외부로 전송되지 않음</p>
 </div></section>
 
 <style>
@@ -911,7 +929,7 @@ function actualMeta(rows){const k=[...new Set(rows.filter(hasA).map(r=>r.kind).f
 
 /* ================= 렌더 ================= */
 function syncRm(){document.querySelectorAll('[data-rm]').forEach(b=>b.setAttribute('aria-pressed',st.rmode[b.dataset.rm]===b.dataset.v));const t={amt:'금액 기준 · 최소~최대 금액, ● 최종 실적, ◇ 경영계획 (합계 행은 비율 기준에서 표시)',pct:'비율 기준 · 최종 실적 = 0, 실적 대비 차이 (%)'};if($('rn1'))$('rn1').textContent=t[st.rmode.sum];if($('rn2'))$('rn2').textContent=t[st.rmode.div]+(st.rmode.div==='amt'?' · 상품 간 규모 차이가 커서 작은 상품은 막대가 짧게 보임':'')}
-function render(){syncX();syncRm();if($('du').value!==st.du)$('du').value=st.du;document.querySelectorAll('[data-un]').forEach(e=>e.textContent=`${e.dataset.un} (단위 ${UN()})`);
+function render(){keepData();syncX();syncRm();if($('du').value!==st.du)$('du').value=st.du;document.querySelectorAll('[data-un]').forEach(e=>e.textContent=`${e.dataset.un} (단위 ${UN()})`);
  CACHE={};const ys=Object.keys(st.sets).map(Number).sort((a,b)=>a-b);
  if(!ys.includes(st.year))st.year=ys[ys.length-1]??null;
  $('yr').innerHTML=ys.map(y=>`<option>${y}</option>`).join('');if(st.year!=null)$('yr').value=st.year;$('yrl').hidden=ys.length<2;
@@ -1133,10 +1151,19 @@ $('grid').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if
 $('files').addEventListener('click',e=>{const b=e.target.closest('[data-dy]');if(!b)return;delete st.sets[b.dataset.dy];if(!Object.keys(st.sets).length)st.demo=0;render()});
 $('add').onclick=()=>{if(st.year==null)return;const r=Array((GS[st.gs]||GS.fc).cols.length).fill('');r[0]=st.year;(st.sets[st.year][st.gs]=st.sets[st.year][st.gs]||[]).push(r);render();const ins=$('grid').querySelectorAll('tr:last-child input');ins[1]&&ins[1].focus()};
 document.querySelectorAll('[data-gs]').forEach(b=>b.onclick=()=>{st.gs=b.dataset.gs;renderData()});
+/* ================= 데이터 유지 ================= */
+let SAVED=null,READY=false,ktm;
+const packData=()=>JSON.stringify({sets:st.sets,alias:ALIAS,edits:st.edits,year:st.year,qa:st.qa,qb:st.qb});
+function keepData(){if(!READY||st.demo)return;clearTimeout(ktm);ktm=setTimeout(flushData,300)}
+function flushData(){clearTimeout(ktm);if(!READY||st.demo)return;const has=Object.keys(st.sets).length,j=has?packData():null;if(j===SAVED)return;SAVED=j;DASH.put('forecast',j)}
+function useData(j){const o=j?JSON.parse(j):{};st.sets=o.sets||{};ALIAS=o.alias||{};st.edits=o.edits||{};st.demo=0;st.year=o.year??null;if(o.qa)st.qa=o.qa;if(o.qb)st.qb=o.qb;SAVED=j||null}
+async function loadData(){const x=await DASH.sync('forecast');if(st.demo||Object.keys(st.sets).length&&(!READY||packData()!==SAVED)){if(st.demo&&x)SAVED=x.v;READY=true;return}if(x&&x.v&&x.v!==SAVED)try{useData(x.v);READY=true;render()}catch(e){}READY=true;keepData()}
+addEventListener('pagehide',flushData);document.addEventListener('visibilitychange',()=>{if(document.hidden)flushData()});
+document.addEventListener('input',e=>{if(e.target.tagName==='TEXTAREA')keepData()});DASH.onLink(loadData);
 const runDemo=()=>{st.sets=JSON.parse(JSON.stringify(DEMO));Object.values(st.sets).forEach(s=>s.names=['예시 데이터']);st.year=null;st.demo=1;render();location.hash='summary';scrollTo(0,0)};
 $('du').value=st.du;$('du').onchange=e=>{st.du=e.target.value;ls.set('frd_du',st.du);render()};st.dp=ls.get('frd_dp')||'auto';$('dp').value=st.dp;$('dp').onchange=e=>{st.dp=e.target.value;ls.set('frd_dp',st.dp);render()};
 $('demo').onclick=runDemo;$('demo2').onclick=runDemo;
-let clrArm=0;$('clr').onclick=()=>{if(!clrArm){clrArm=1;$('clr').textContent='한 번 더 누르면 데이터를 비움';setTimeout(()=>{clrArm=0;$('clr').textContent='처음 화면으로'},3000);return}clrArm=0;$('clr').textContent='처음 화면으로';st.sets={};st.year=null;st.demo=0;$('smsg').textContent='';render();scrollTo(0,0)};
+let clrArm=0;$('clr').onclick=()=>{if(!clrArm){clrArm=1;$('clr').textContent='한 번 더 누르면 데이터를 비움';setTimeout(()=>{clrArm=0;$('clr').textContent='처음 화면으로'},3000);return}clrArm=0;$('clr').textContent='처음 화면으로';const wasDemo=st.demo;st.sets={};st.year=null;st.demo=0;$('smsg').textContent='';if(wasDemo&&SAVED)useData(SAVED);render();flushData();scrollTo(0,0)};
 
 /* ================= 업로드 ================= */
 const norm=s=>String(s||'').replace(/\s|\(.*?\)|·/g,'').replace(/^실적E$/,'연간실적').replace(/^실적$/,'연간실적');
@@ -1147,7 +1174,7 @@ function readSheet(aoa,cols,u,textCols){
  return{rows,hdr}}
 function mergeRows(arr,rows,cols){const kb=cols.indexOf('본부'),kd=cols.indexOf('사업부'),kp=cols.indexOf('상품'),ki=cols.indexOf('세부항목'),km=r=>keyOf(tx(r[kb]),tx(r[kd]),tx(r[kp]))+(ki>=0?'|'+tx(r[ki]):'');const idx={};arr.forEach((r,i)=>idx[km(r)]=i);let n=0;rows.forEach(r=>{const k=km(r);if(idx[k]!=null){const o=arr[idx[k]];r.forEach((v,j)=>{if(v!==''&&v!=null)o[j]=v})}else{idx[k]=arr.length;arr.push(r);n++}});return n}
 async function readFiles(fs){
- const u=+$('unit').value||1,dy=+$('dyear').value||new Date().getFullYear();const notes=[];const before=Object.keys(st.sets).length;if(st.demo){st.sets={};st.demo=0}
+ const u=+$('unit').value||1,dy=+$('dyear').value||new Date().getFullYear();const notes=[];const before=Object.keys(st.sets).length;if(st.demo){if(SAVED)useData(SAVED);else{st.sets={};st.demo=0}}
  for(const f of fs){
   try{const sheets=[];
    if(/\.csv$/i.test(f.name)){const t=await f.text();const d=t.includes('\t')?'\t':',';sheets.push(['csv',t.split(/\r?\n/).map(l=>l.split(d))])}
@@ -1417,8 +1444,9 @@ thBtns.forEach(b=>b.onclick=()=>setTheme(b.dataset.th));
 let th0='light';try{th0=localStorage.getItem('frd_theme')||'light'}catch(e){}setTheme(th0);
 
 const ss=ls.get('frd_set')||{},sth=ls.get('frd_th');{const rm=ls.get('frd_rm');if(rm&&rm.sum&&rm.div)st.rmode={sum:rm.sum==='pct'?'pct':'amt',div:rm.div==='amt'?'amt':'pct'}}Object.assign(st,{du:['원','천원','백만원','억원'].includes(ls.get('frd_du'))?ls.get('frd_du'):'원',level:ss.level||80,scope:ss.scope||'hq',sty:ss.sty||'gae',len:ss.len||2});if(sth){st.th={...DEF_TH,...sth};if(st.th.fva<1000)st.th.fva=Math.round(st.th.fva*1e8)}
-$('lv').value=st.level;$('scope').value=st.scope;$('dyear').value=new Date().getFullYear();lvTxt();renderSets();route();render();
+$('lv').value=st.level;$('scope').value=st.scope;$('dyear').value=new Date().getFullYear();lvTxt();renderSets();route();render();loadData();
 }
 </script>
+<script>(()=>{if(parent===window)return;const g=()=>document.documentElement.dataset.theme||'system';let l=g();new MutationObserver(()=>{if(g()!==l){l=g();parent.postMessage({dashTheme:l},'*')}}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});addEventListener('message',e=>{const t=e.source===parent&&e.data&&e.data.setTheme;if(t&&t!==g()){l=t;const b=document.querySelector('[data-th="'+t+'"]');b&&b.click()}})})()</script>
 </body>
 </html>
